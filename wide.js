@@ -254,9 +254,12 @@
     dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
     dialog.onclose=()=>dialog.querySelector('form')?.reset();
     if(page!=='profile') $('#account-button').onclick=openLogin;
-    if($('#sidebar-account-button')){
+    const sidebarLogin=$('.sidebar-login');
+    if(sidebarLogin){
+      const syncLogin=()=>{sidebarLogin.hidden=window.profileStore.signedIn();};
       $('#sidebar-account-button').onclick=openLogin;
-      if(account) $('#sidebar-account-button').textContent='Мій кабінет WIDE';
+      syncLogin();
+      if(!live) window.profileStore.watch(syncLogin);
     }
     if(live && $('#checkout-form')){
       $('#checkout-dialog p').textContent='Вкажіть отримувача і повну адресу доставки.';
