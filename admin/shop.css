@@ -172,6 +172,17 @@
 #add-options a:hover,#add-options a:focus-visible{background:#f6efff}
 #add-options svg{color:var(--action);width:22px;height:22px}
 #add-options small{display:block;font-weight:400;font-size:13px;margin-top:3px;color:var(--secondary)}
+@media (prefers-reduced-motion:no-preference){
+  #choose-add svg:last-child{transition:transform .22s ease-in-out}
+  #add-options{
+    transform-origin:top center;
+    transition:opacity .18s ease,transform .22s cubic-bezier(.2,.75,.3,1),display .22s allow-discrete;
+  }
+  #add-options[hidden]{opacity:0;transform:translateY(-7px) scale(.98);pointer-events:none}
+  @starting-style {
+    #add-options:not([hidden]){opacity:0;transform:translateY(-7px) scale(.98)}
+  }
+}
 #product-type,.batch select{display:block;width:100%;font:inherit;font-weight:400;font-size:15px;height:47px;margin-top:6px;border-radius:9px;border:1px solid #ddd6e5;background:white;color:inherit;padding:0 10px}
 #preset-fields{margin-top:22px}
 #preset-fields label,.batch label{min-width:0}
