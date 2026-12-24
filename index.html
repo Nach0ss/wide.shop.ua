@@ -10,7 +10,14 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="icons.css" />
     <script src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="catalog-data.js" defer></script>
+    <link rel="stylesheet" href="cart.css" />
+    <link rel="stylesheet" href="showcase.css" />
+    <script src="profile/store.js" defer></script>
+    <link rel="stylesheet" href="wide.css" />
+    <script src="wide-config.js" defer></script>
+    <script src="cards.js" defer></script>
+    <script src="wide.js" data-page="home" defer></script>
   </head>
   <body>
     <div class="announcement">
@@ -29,7 +36,6 @@
           <button class="catalog-trigger" id="catalog-trigger" aria-expanded="false">
             <i data-lucide="layout-grid" aria-hidden="true"></i>
             <span>Каталог</span>
-            <i class="catalog-chevron" data-lucide="chevron-down" aria-hidden="true"></i>
           </button>
           <div class="catalog-popover" id="catalog-popover" hidden></div>
         </div>
@@ -37,6 +43,7 @@
         <form class="search-box" id="search-form" role="search">
           <i data-lucide="search" aria-hidden="true"></i>
           <input id="search-input" type="search" placeholder="Я шукаю..." autocomplete="off" aria-label="Пошук товарів" />
+          <i class="search-mic" data-lucide="mic" aria-hidden="true"></i>
           <button type="button" class="search-clear" id="search-clear" aria-label="Очистити пошук" hidden>×</button>
           <button class="search-submit" type="submit">Знайти</button>
         </form>
@@ -59,32 +66,32 @@
       <form class="search-box mobile-search" id="mobile-search-form" role="search">
         <i data-lucide="search" aria-hidden="true"></i>
         <input id="mobile-search-input" type="search" placeholder="Я шукаю..." aria-label="Пошук товарів" />
+        <i class="search-mic" data-lucide="mic" aria-hidden="true"></i>
         <button type="submit" class="search-submit">Знайти</button>
       </form>
     </div>
 
     <div class="page-layout" id="top">
       <aside class="sidebar" id="sidebar" aria-label="Категорії товарів">
-        <div class="sidebar-top">
-          <div class="sidebar-heading"><i class="sparkle" data-lucide="sparkles" aria-hidden="true"></i><span>Покупки з настроєм</span></div>
-          <p>Знайди щось особливе для себе</p>
-        </div>
         <nav class="category-nav" id="category-nav"></nav>
-        <div class="sidebar-promo">
-          <i class="promo-orbit" data-lucide="sparkles" aria-hidden="true"></i>
-          <div><strong>Є запитання?</strong><span>Ми поруч і радо допоможемо</span></div>
-          <a href="#footer">Написати нам <span>↗</span></a>
+        <div class="sidebar-login">
+          <p>Увійдіть, щоб отримувати рекомендації,<br />персональні бонуси і знижки.</p>
+          <button type="button" id="sidebar-account-button">Увійдіть в особистий кабінет</button>
         </div>
       </aside>
 
       <main class="main-content" id="catalog">
-        <section class="hero" aria-label="Спеціальні пропозиції">
+        <section class="hero hero-image" aria-label="Святкова добірка WIDE">
+          <div class="hero-track" id="hero-track">
+            <img class="hero-banner-image" src="assets/wide-holiday-ideas-banner.png" alt="Тисячі ідей подарунків на свята — добірка WIDE" />
+            <img class="hero-banner-image" src="assets/wide-installments-banner.png" alt="Купуйте частинами до 24 платежів" />
+          </div>
+          <div class="hero-pagination" id="hero-pagination" aria-label="Слайди банера"></div>
           <div class="hero-copy">
             <span class="hero-kicker"><span class="kicker-dot"></span> Твій час сяяти</span>
             <h1 id="hero-title">Більше можливостей.<br /><em>Менше обмежень.</em></h1>
             <p id="hero-description">Технології, що надихають щодня. Обирай нове з вигодою до 30%.</p>
             <a class="hero-button" href="#products">Дивитися пропозиції <span>→</span></a>
-            <div class="hero-pagination" id="hero-pagination" aria-label="Слайди банера"></div>
           </div>
           <div class="hero-art" id="hero-art" aria-hidden="true">
             <div class="hero-glow"></div>
@@ -97,6 +104,42 @@
           <button class="hero-arrow hero-next" id="hero-next" aria-label="Наступний слайд"><i data-lucide="arrow-right" aria-hidden="true"></i></button>
         </section>
 
+        <p class="sale-caption">Святкові пропозиції WIDE · <a href="#products">Дивитися товари →</a></p>
+        <section class="quick-section" aria-labelledby="quick-heading">
+          <div class="section-heading"><div><span class="section-eyebrow">З чого почнемо?</span><h2 id="quick-heading">Знайди своє</h2></div><button class="text-link" id="all-categories">Усі категорії <span>→</span></button></div>
+          <div class="quick-categories" id="quick-categories"></div>
+        </section>
+
+        <section id="recent" class="products-section" aria-labelledby="recent-title" hidden>
+          <div class="section-heading">
+            <h2 id="recent-title">Товари, які ви переглянули</h2>
+            <button id="recent-toggle" aria-controls="recent-grid" aria-expanded="false" hidden>Дивитися ще →</button>
+          </div>
+          <div id="recent-grid" class="product-grid"></div>
+        </section>
+
+        <section class="products-section" id="products" aria-labelledby="products-heading">
+          <div class="section-heading products-heading-row">
+            <div><span class="section-eyebrow" id="products-eyebrow" hidden></span><h2 id="products-heading">ТОП-товари</h2></div>
+            <div class="sort-control">
+              <span>Сортувати</span>
+              <div class="sort-menu-wrap">
+                <select id="sort-select" class="sort-native-select" aria-hidden="true" tabindex="-1"><option value="popular">За популярністю</option><option value="price-asc">Спочатку дешевші</option><option value="price-desc">Спочатку дорожчі</option><option value="rating">За рейтингом</option></select>
+                <button class="sort-trigger" id="sort-trigger" type="button" aria-label="Сортування товарів" aria-haspopup="listbox" aria-expanded="false" aria-controls="sort-options"><span id="sort-current">За популярністю</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" /></svg></button>
+                <div class="sort-options" id="sort-options" role="listbox" aria-label="Варіанти сортування" hidden>
+                  <button type="button" role="option" aria-selected="true" data-sort="popular">За популярністю</button>
+                  <button type="button" role="option" aria-selected="false" data-sort="price-asc">Спочатку дешевші</button>
+                  <button type="button" role="option" aria-selected="false" data-sort="price-desc">Спочатку дорожчі</button>
+                  <button type="button" role="option" aria-selected="false" data-sort="rating">За рейтингом</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="product-grid" id="product-grid"></div>
+          <div class="empty-state" id="empty-state" hidden><span>⌕</span><h3>Нічого не знайшли</h3><p>Спробуй інший запит або обери категорію.</p><button id="reset-filters">Показати всі товари</button></div>
+          <button class="load-more" id="load-more">Показати ще <span>↓</span></button>
+        </section>
+
         <section class="benefits" id="delivery" aria-label="Переваги WIDE">
           <div class="benefit"><span class="benefit-icon"><i data-lucide="truck" aria-hidden="true"></i></span><span><strong>Зручно отримати</strong><small>Доставка по Україні</small></span></div>
           <div class="benefit"><span class="benefit-icon"><i data-lucide="credit-card" aria-hidden="true"></i></span><span><strong>Легко оплатити</strong><small>Карткою або частинами</small></span></div>
@@ -104,27 +147,9 @@
           <div class="benefit"><span class="benefit-icon"><i data-lucide="messages-square" aria-hidden="true"></i></span><span><strong>Ми на зв’язку</strong><small>Підтримка щодня</small></span></div>
         </section>
 
-        <section class="quick-section" aria-labelledby="quick-heading">
-          <div class="section-heading"><div><span class="section-eyebrow">З чого почнемо?</span><h2 id="quick-heading">Знайди своє</h2></div><button class="text-link" id="all-categories">Усі категорії <span>→</span></button></div>
-          <div class="quick-categories" id="quick-categories"></div>
-        </section>
-
-        <section class="products-section" id="products" aria-labelledby="products-heading">
-          <div class="section-heading products-heading-row">
-            <div><span class="section-eyebrow" id="products-eyebrow">Те, що обирають зараз</span><h2 id="products-heading">Популярне на WIDE</h2></div>
-            <label class="sort-control">Сортувати:
-              <select id="sort-select" aria-label="Сортування товарів"><option value="popular">За популярністю</option><option value="price-asc">Спочатку дешевші</option><option value="price-desc">Спочатку дорожчі</option><option value="rating">За рейтингом</option></select>
-            </label>
-          </div>
-          <div class="filter-chips" id="filter-chips"></div>
-          <div class="product-grid" id="product-grid"></div>
-          <div class="empty-state" id="empty-state" hidden><span>⌕</span><h3>Нічого не знайшли</h3><p>Спробуй інший запит або обери категорію.</p><button id="reset-filters">Показати всі товари</button></div>
-          <button class="load-more" id="load-more">Показати ще <span>↓</span></button>
-        </section>
-
         <section class="wide-banner">
           <div class="banner-copy"><span class="section-eyebrow">Твоя вигода — ширша</span><h2>Більше приводів<br />сказати <em>«беру!»</em></h2><p>Відкрий для себе добірку речей, які роблять щодень приємнішим.</p><a href="#products" class="banner-link">До добірки <span>→</span></a></div>
-          <div class="banner-decoration" aria-hidden="true"><span class="banner-ring ring-a"></span><span class="banner-ring ring-b"></span><span class="banner-star">✦</span><img class="banner-word" src="assets/wide-mark.png" alt="" /><span class="banner-label">wide<br />your day</span></div>
+          <div class="banner-decoration" aria-hidden="true"><span class="banner-ring ring-a"></span><span class="banner-ring ring-b"></span><span class="banner-star">✦</span><img class="banner-word" src="assets/wide-mark.png" alt="" /></div>
         </section>
 
         <section class="newsletter"><img class="newsletter-mark" src="assets/wide-mark.png" alt="WIDE" /><div class="newsletter-copy"><h2>Трішки WIDE у твоїй пошті</h2><p>Новинки, хороші ціни та натхнення — без зайвого шуму.</p></div><form id="newsletter-form"><label class="sr-only" for="newsletter-email">Твоя електронна пошта</label><input id="newsletter-email" type="email" required placeholder="Твій e-mail" /><button type="submit">Підписатися <span>→</span></button></form></section>
@@ -133,7 +158,7 @@
 
     <footer class="site-footer" id="footer">
       <div class="footer-main">
-        <div class="footer-brand-block"><a class="brand footer-brand" href="#top" aria-label="WIDE — на головну"><img class="footer-horizontal-logo" src="assets/wide-horizontal-holiday-white.png" alt="WIDE" /></a><p>Твій простір для вдалих покупок.<br />Знаходь більше з WIDE.</p><div class="socials"><a href="#footer" aria-label="Instagram">ig</a><a href="#footer" aria-label="TikTok">tk</a><a href="#footer" aria-label="Telegram">tg</a><a href="#footer" aria-label="Facebook">f</a></div></div>
+        <div class="footer-brand-block"><a class="brand footer-brand" href="#top" aria-label="WIDE — на головну"><img class="footer-horizontal-logo" src="assets/wide-horizontal-white.png" alt="WIDE" /></a><p>Твій простір для вдалих покупок.<br />Знаходь більше з WIDE.</p><div class="socials"><a href="#footer" aria-label="Instagram">ig</a><a href="#footer" aria-label="TikTok">tk</a><a href="#footer" aria-label="Telegram">tg</a><a href="#footer" aria-label="Facebook">f</a></div></div>
         <div class="footer-column"><h3>Покупцям</h3><a href="#delivery">Доставка й оплата</a><a href="#footer">Обмін та повернення</a><a href="#footer">Гарантія</a><a href="#footer">Часті запитання</a></div>
         <div class="footer-column"><h3>Про WIDE</h3><a href="#footer">Наша історія</a><a href="#footer">Вакансії</a><a href="#footer">Партнерам</a><a href="#footer">Правила користування</a></div>
         <div class="footer-column contact-column"><h3>Ми на зв’язку</h3><span class="phone-link">+380 XX XXX XX XX</span><span>Демо номер — замінити перед запуском</span><span>hello@wide.example</span><span>Демо пошта — замінити перед запуском</span><a class="contact-link" href="#footer">Контакти магазину <span>↗</span></a></div>
@@ -141,13 +166,6 @@
       <div class="footer-bottom"><span>© WIDE. Усі права захищено.</span><div><a href="#footer">Політика конфіденційності</a><a href="#footer">Публічна оферта</a></div><span class="made-with">Зроблено з <b>♡</b> в Україні</span></div>
     </footer>
 
-    <div class="overlay" id="overlay" hidden></div>
-    <aside class="cart-drawer" id="cart-drawer" aria-label="Кошик" aria-hidden="true">
-      <div class="drawer-header"><div><span class="section-eyebrow">Твої знахідки</span><h2>Кошик <span id="drawer-count">(0)</span></h2></div><button class="close-button" data-close-drawer aria-label="Закрити кошик">×</button></div>
-      <div class="cart-items" id="cart-items"></div>
-      <div class="cart-empty" id="cart-empty"><i class="empty-bag" data-lucide="shopping-bag" aria-hidden="true"></i><h3>Поки тут порожньо</h3><p>Але ми вже знаємо, чим тебе порадувати.</p><button class="drawer-continue" data-close-drawer>До покупок</button></div>
-      <div class="cart-summary" id="cart-summary" hidden><div class="summary-line"><span>Разом</span><strong id="cart-total">0 ₴</strong></div><button class="checkout-button" id="checkout-button">Оформити замовлення <span>→</span></button><p>Доставка розраховується під час оформлення</p></div>
-    </aside>
 
     <dialog class="account-dialog" id="account-dialog">
       <button class="close-button dialog-close" id="account-close" aria-label="Закрити">×</button>
