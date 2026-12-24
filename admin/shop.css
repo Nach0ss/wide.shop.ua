@@ -160,3 +160,52 @@
  .shop-board .shop-heading{flex-wrap:wrap}
  .manager #panel h1{font-size:21px}
 }
+/* Product entry and bulk import */
+.add-menu{position:relative;max-width:100%}
+.add-menu svg,.batch button svg{width:19px;height:19px;flex:none}
+#choose-add{padding:10px 15px;font-size:15px;gap:9px}
+#choose-add svg:last-child{width:16px}
+#choose-add[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#add-options{position:absolute;z-index:6;top:calc(100% + 8px);left:0;width:min(306px,88vw);padding:7px;background:#fff;border:1px solid var(--divider);border-radius:14px;box-shadow:0 9px 28px #25143d22}
+.shop-heading #add-options{left:auto;right:0}
+#panel #add-options a{display:flex;align-items:center;gap:13px;padding:12px 10px;border-radius:9px;font-size:15px;color:#2b2334;font-weight:600}
+#add-options a:hover,#add-options a:focus-visible{background:#f6efff}
+#add-options svg{color:var(--action);width:22px;height:22px}
+#add-options small{display:block;font-weight:400;font-size:13px;margin-top:3px;color:var(--secondary)}
+#product-type,.batch select{display:block;width:100%;font:inherit;font-weight:400;font-size:15px;height:47px;margin-top:6px;border-radius:9px;border:1px solid #ddd6e5;background:white;color:inherit;padding:0 10px}
+#preset-fields{margin-top:22px}
+#preset-fields label,.batch label{min-width:0}
+#preset-fields input::placeholder{color:#938d99}
+.batch{max-width:1150px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.batch section{background:white;padding:clamp(14px,2vw,26px);border:1px solid var(--divider);border-radius:16px}
+#panel .batch h2{display:flex;gap:10px;align-items:center;margin:0 0 14px}
+.batch h2 span{border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--action);width:30px;height:30px;font-size:15px}
+.batch p,#column-preview{color:#655c70;line-height:1.6}
+.batch label{font-weight:600}
+.batch-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.batch-files label{display:block;border:1px dashed #ccbada;background:#faf8fd;border-radius:12px;padding:16px}
+.batch-files input{display:block;width:100%;font-size:13px;margin-top:12px}
+.batch-files input::file-selector-button{border:1px solid #dfd0ec;border-radius:7px;background:white;color:var(--action);padding:9px;margin-right:8px;cursor:pointer}
+.batch :disabled{opacity:.55;cursor:default}
+.batch .buttons{margin-top:18px;align-items:end}
+#batch-message:empty,#column-preview:empty{display:none}
+#column-preview{padding:14px;border-radius:10px;margin-bottom:18px;background:#f6f3fa}
+.batch output:not(:empty){display:block;border-radius:9px;padding:12px;background:#f3eaff;color:#52138f}
+#batch-result{margin-top:16px}
+.batch td{overflow-wrap:anywhere;white-space:normal}
+.batch td details{font-size:12px;margin-top:6px}
+.batch td summary{cursor:pointer;color:var(--action)}
+#panel .batch .matrix table{table-layout:fixed;min-width:760px}
+#panel .batch .matrix th:nth-child(3){width:24%}
+#panel .batch .matrix th:last-child{width:30%}
+.batch-status{color:#57258b}
+#batch-message:not(:empty),.batch-status[data-error=true]{background:#fff2f5;color:#ab2043}
+@media(max-width:690px){
+ .batch-files{grid-template-columns:minmax(0,1fr)}
+ .shop-heading #add-options{right:auto;left:0}
+ .shop-board .add-menu{width:100%}
+ #add-options{max-width:80vw}
+ .spec-row{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:3px}
+ .spec-row button{grid-column:2;grid-row:1/3}
+}
+

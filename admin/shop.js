@@ -2,6 +2,43 @@ window.WideShop=(()=>{
   const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const money=n=>Number(n).toLocaleString('uk-UA')+' ₴';
   const icon=n=>`<i data-lucide="${n}" aria-hidden="true"></i>`;
+  function addMenu(url){
+    return `<div class="add-menu">
+      <button class="primary" id="choose-add" aria-expanded="false" aria-controls="add-options">${icon('plus')}Додати товари ${icon('chevron-down')}</button>
+      <div id="add-options" hidden>
+        <a href="${url('shop')}?new=1">${icon('file-pen-line')}<span>Вручну<small>Форма для одного товару</small></span></a>
+        <a href="${url('shop')}?import=1">${icon('sheet')}<span>Імпорт з Excel<small>Багато товарів за шаблоном</small></span></a>
+      </div></div>`;
+  }
+  function bindMenu(){
+    const button=document.querySelector('#choose-add');
+    if(!button)return;
+    const list=document.querySelector('#add-options');
+    const open=show=>{list.hidden=!show;button.setAttribute('aria-expanded',String(show));};
+    button.onclick=()=>open(list.hidden);
+    document.addEventListener('click',e=>{if(!button.parentElement.contains(e.target))open(false);});
+    document.addEventListener('focusin',e=>{if(!button.parentElement.contains(e.target))open(false);});
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!list.hidden){open(false);button.focus();}
+    });
+  }
+  const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
+  async function remotePhoto(value){
+    try{
+      const src=new URL(value);
+      if(src.protocol!=='https:')throw Error();
+      const res=await fetch(src,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+      if(!res.ok||Number(res.headers.get('content-length'))>10485760)throw Error();
+      return await res.blob();
+    }catch{throw Error('Не вдалося завантажити фото. Перевірте пряме HTTPS-посилання або виберіть файл.');}
+  }
+  async function upload(file){
+    if(!formats[file.type]||file.size>10485760)throw Error('Перевірте формат і розмір фото.');
+    const path=Wide.userId+'/'+crypto.randomUUID()+'.'+formats[file.type];
+    const {error}=await Wide.client.storage.from('wide-products').upload(path,file);
+    if(error)throw error;
+    return path;
+  }
   function dashboard(items,orders,statuses,url){
     const active=items.filter(p=>p.publication==='active');
     const count=s=>orders.filter(o=>o.status===s).length;
@@ -11,7 +48,7 @@ window.WideShop=(()=>{
     const colors=['#f2a315','#3da2d8','#573492','#9113f3','#e94854'];
     return `<div class="shop-board">
       <div>
-        <section><div class="shop-heading"><h2>Продажі</h2><a href="${url('shop')}?new=1" class="primary">＋ Додати товар</a></div>
+        <section><div class="shop-heading"><h2>Продажі</h2>${addMenu(url)}</div>
           <div class="figures"><div>Завершені замовлення<strong>${sum(orders.filter(o=>o.status==='Отримано'))}</strong>${count('Отримано')} отримано</div>
           <div>Очікують завершення<strong>${sum(orders.filter(o=>statuses.slice(0,3).includes(o.status)))}</strong>${orders.length-count('Отримано')-count('Скасовано')} у роботі</div></div>
           <small>За весь час, без скасованих замовлень</small></section>
@@ -71,7 +108,11 @@ window.WideShop=(()=>{
         <div class="shop-note">Для уцінених товарів опишіть стан, пошкодження або комплектацію в короткому описі.</div>
         ${textField('short','Короткий опис українською',d.short,255)}${textField('shortRu','Короткий опис російською',d.shortRu,255)}`)}
       ${block('Характеристики',`<div id="spec-hint" class="shop-note">Спочатку виберіть категорію товару.</div>
-        <div id="spec-area"><div id="specs"></div><button type="button" id="add-spec" class="outline">＋ Додати характеристику</button></div>`)}
+        <div id="spec-area">
+          <label>Тип товару<select id="product-type"></select></label>
+          <small>Тип підбирається за категорією та назвою. Його можна змінити. Порожні поля не відображаються на сайті.</small>
+          <div id="preset-fields" class="shop-fields"></div>
+          <div id="specs"></div><button type="button" id="add-spec" class="outline">＋ Додати характеристику</button></div>`)}
       <div class="shop-actions"><output id="shop-error" role="alert"></output><label><input name="review" type="checkbox" ${p.publication==='review'?'checked':''}>Надіслати на модерацію</label>
         <button type="button" id="inactive" class="outline">Зберегти неактивним</button>
         <button type="submit" class="primary">${editing?'Зберегти':'Додати товар'}</button></div>
@@ -85,7 +126,45 @@ window.WideShop=(()=>{
 
     const $=s=>host.querySelector(s), form=$('#shop-form'),f=form.elements;
     const cat=()=>categories.find(c=>c.name.toLowerCase()===f.category.value.trim().toLowerCase());
-    const specValues=()=>Array.from($('#specs').children,row=>Array.from(row.querySelectorAll('input'),el=>el.value.trim())).filter(pair=>pair.some(Boolean));
+    const type=$('#product-type'), attr=WideAttributes;
+    const values=new Map(), drafts=new Map();
+    let lastCategory, lastType, pinned=false;
+    const presetValues=()=>Array.from($('#preset-fields').querySelectorAll('input'),el=>[el.dataset.field,el.value.trim()]);
+    const customValues=()=>Array.from($('#specs').children,row=>Array.from(row.querySelectorAll('input'),el=>el.value.trim())).filter(pair=>pair.some(Boolean));
+    const specValues=()=>[...presetValues().filter(pair=>pair[1]),...customValues()];
+    function updateSpecs(){
+      const category=cat();
+      if(!category)return;
+      const choices=attr.options(category);
+      const changed=lastCategory!==category.id;
+      const initial=lastCategory===undefined;
+      const cached=drafts.get(category.id);
+      const existing=initial&&choices.includes(d.type)?d.type:cached?.type;
+      const selected=changed&&existing!==undefined?existing:
+        !changed&&pinned?type.value:choices.length===1?choices[0]:attr.match(f.name.value,choices);
+      if(!changed&&selected===lastType)return;
+      if(!initial){
+        for(const [key,value] of presetValues())values.set(key,value);
+        if(changed)drafts.set(lastCategory,{type:pinned?lastType:undefined,custom:customValues()});
+      }
+      const labels=attr.labels(selected);
+      if(changed){
+        pinned=existing!==undefined;
+        type.innerHTML='<option value="">Загальні характеристики</option>'+choices.map(t=>`<option>${esc(t)}</option>`).join('');
+        const extras=[];
+        for(const [key,value] of initial?(d.specs||[]):(cached?.custom||[])){
+          const known=labels.find(label=>label.toLowerCase()===key.toLowerCase());
+          if(known&&!values.has(known))values.set(known,value);
+          else extras.push([key,value]);
+        }
+        $('#specs').replaceChildren();
+        extras.forEach(spec);
+      }
+      lastCategory=category.id;
+      lastType=type.value=selected;
+      $('#preset-fields').innerHTML=labels.map(key=>`<label>${esc(key)}<input data-field="${esc(key)}" value="${esc(values.get(key))}" placeholder="Введіть значення"></label>`).join('');
+    }
+    type.oninput=()=>{pinned=true;};
     function spec([name='',value='']=[]){
       const row=document.createElement('div');
       row.className='spec-row';
@@ -93,7 +172,6 @@ window.WideShop=(()=>{
       row.querySelector('button').onclick=()=>{row.remove();refresh();};
       $('#specs').append(row);
     }
-    (d.specs?.length?d.specs:[[]]).forEach(spec);
     $('#add-spec').onclick=()=>spec();
     const histories=new WeakMap();
     function change(t,value){
@@ -128,6 +206,7 @@ window.WideShop=(()=>{
     };
     const status=$('#shop-error'),err=$('#photo-error');
     function refresh(){
+      updateSpecs();
       const available=+f.stock.value>=(+f.min.value||1);
       $('#spec-area').hidden=!cat();$('#spec-hint').hidden=!!cat();
       $('#sample-name').textContent=f.name.value||'Назва не додана';
@@ -162,7 +241,6 @@ window.WideShop=(()=>{
       });
       refresh();
     }
-    const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
     let busy=false;
     async function addPhotos(input){
       if(busy)return;
@@ -189,13 +267,8 @@ window.WideShop=(()=>{
     $('#drop').ondragover=e=>e.preventDefault();
     $('#drop').ondrop=e=>{e.preventDefault();const files=[...e.dataTransfer.files];addPhotos(()=>files);};
     $('#import').onclick=()=>addPhotos(async()=>{
-      try{
-        const src=new URL(f.source.value);
-        if(src.protocol!=='https:')throw Error();
-        const res=await fetch(src,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
-        if(!res.ok||Number(res.headers.get('content-length'))>10485760)throw Error();
-        const file=await res.blob();f.source.value='';return [file];
-      }catch{throw Error('Не вдалося завантажити фото. Перевірте пряме HTTPS-посилання або виберіть файл.');}
+      const file=await remotePhoto(f.source.value);
+      f.source.value='';return [file];
     });
     function invalid(el,message){
       status.textContent=message;
@@ -213,21 +286,20 @@ window.WideShop=(()=>{
       if(+v.min>(+v.max||999))return invalid(f.max,'Максимум має бути не меншим за мінімум.');
       if(!photos.length)return invalid($('#browse'),'Додайте хоча б одне фото.');
       if(specValues().some(pair=>!pair.every(Boolean)))return invalid($('#add-spec'),'Заповніть назву і значення характеристики.');
+      const keys=specValues().map(([key])=>key.toLowerCase());
+      if(new Set(keys).size!==keys.length)return invalid($('#add-spec'),'Назви характеристик не мають повторюватися.');
       busy=true;
-      const controls=[...form.querySelectorAll('input,button,textarea')].filter(el=>!el.disabled);
+      const controls=[...form.querySelectorAll('input,button,textarea,select')].filter(el=>!el.disabled);
       controls.forEach(el=>el.disabled=true);
       try{
         for(const photo of photos){
           if(photo.path)continue;
           status.textContent='Завантаження фото…';
-          const path=Wide.userId+'/'+crypto.randomUUID()+'.'+formats[photo.file.type];
-          const {error}=await Wide.client.storage.from('wide-products').upload(path,photo.file);
-          if(error)throw error;
-          photo.path=path;
+          photo.path=await upload(photo.file);
         }
         status.textContent='Збереження…';
         const publication=inactive?'inactive':v.review?'review':'active';
-        const details={photos:photos.map(x=>x.path),specs:specValues(),min:+v.min||1,max:+v.max||999,
+        const details={type:type.value,photos:photos.map(x=>x.path),specs:specValues(),min:+v.min||1,max:+v.max||999,
           base:+v.price,old:+v.old||null,promo:+v.promo||null};
         for(const key of ['brand','series','sku','offer','condition','ru','descriptionRu','short','shortRu'])details[key]=v[key].trim();
         await api('product',{id:p.id,version:p.version,oldStock:p.stock,category:cat().id,name:v.name.trim(),
@@ -240,5 +312,5 @@ window.WideShop=(()=>{
     $('#inactive').onclick=()=>save(true);
     paint();
   }
-  return {editor,dashboard};
+  return {editor,dashboard,addMenu,bindMenu,remotePhoto,upload,formats};
 })();

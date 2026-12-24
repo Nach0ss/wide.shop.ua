@@ -16,6 +16,7 @@ const date=x=>new Date(x).toLocaleString('uk-UA');
 const api=(task,payload={})=>Wide.rpc('admin',{task,payload});
 const params=new URLSearchParams(location.search);
 const editing=section==='shop' && (params.has('new')||params.has('edit'));
+const importing=section==='shop'&&!editing&&params.has('import');
 let products=window.WIDE_PRODUCTS;
 const categories=window.WIDE_CATEGORIES;
 const roles=['USER','ADMIN','SUPER_ADMIN'];
@@ -85,13 +86,13 @@ async function content(){
         .map(([k,title])=>`<a href="${url(['new','orders'].includes(k)?'orders':k==='users'?'users':'products')}">${title}<strong>${d[k]}</strong></a>`).join('')}</div>`;
     }
     case 'shop':
-      if(editing) return '<div id="editor"></div>';
+      if(editing||importing) return '<div id="editor"></div>';
       return WideShop.dashboard(products,await api('orders'),statuses,url);
     case 'products':{
       const filter=params.get('status');
       const types={active:'Активні',review:'На модерації',inactive:'Неактивні'};
       const visible=products.filter(p=>!filter||filter===p.publication||(filter==='empty'&&!p.stock));
-      return '<div class="buttons">'+button('product','+ Додати товар','','primary')+
+      return '<div class="buttons">'+WideShop.addMenu(url)+
         '<input type="search" id="inventory-search" placeholder="Назва або артикул" aria-label="Пошук товару"></div>'+
         table(['Товар','Ціна','Залишок','Статус','Дії'],visible.map(p=>[
           `<a class="product-ref" href="${p.publication==='active'?'product.html?id='+p.id:url('shop')+'?edit='+p.id}"><img alt="" src="${Wide.photo(p.image,150)}"><span>${esc(p.name)}<small>${esc(p.details?.sku)}</small></span></a>`,
@@ -172,16 +173,18 @@ async function start(){
     `<a href="${url(key)}" ${key===section?'aria-current="page"':''}><i data-lucide="${icon}"></i>${label}</a>`).join('');
   const link=side.querySelector('a[href="'+url('products')+'"]');
   const groups=[['','Усі товари'],['active','Активні'],['inactive','Неактивні'],['review','На модерації']];
-  link.insertAdjacentHTML('afterend',`<div class="shop-links"><a href="${url('shop')}?new=1">＋ Додати товар</a>`+
+  link.insertAdjacentHTML('afterend',`<div class="shop-links"><a href="${url('shop')}?new=1">＋ Додати вручну</a><a href="${url('shop')}?import=1">Імпорт з Excel</a>`+
     groups.map(([k,t])=>`<a href="${url('products')}${k?'?status='+k:''}" ${section==='products'&&(params.get('status')||'')===k?'aria-current="page"':''}>${t}<b>${products.filter(p=>!k||k===p.publication).length}</b></a>`).join('')+'</div>');
   $('#nav-search').oninput=e=>side.querySelectorAll('a:not(.identity,.shop-brand),h3').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()));
-  const heading=editing?(params.has('edit')?'Редагування товару':'Додавання товару'):section==='shop'?'Панель управління магазином':menu[section][0];
+  const heading=importing?'Імпорт з Excel':editing?(params.has('edit')?'Редагування товару':'Додавання товару'):section==='shop'?'Панель управління магазином':menu[section][0];
   document.title=heading+' — Адміністрація WIDE';
   panel.innerHTML=`<h1>${heading}</h1><div role="alert" id="failure"></div>${await content()}`;
   if(section==='orders'&&/^#order-\d+$/.test(location.hash)){
     const order=$(location.hash);
     if(order){order.open=true;order.scrollIntoView({block:'center'});}
   }
+  WideShop.bindMenu();
+  if(importing) WideImport({products,categories,url,api});
   if(editing) WideShop.editor({products,categories,url,params,api});
   if($('#inventory-search')) $('#inventory-search').oninput=e=>panel.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.cells[0].textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()));
   window.lucide?.createIcons();

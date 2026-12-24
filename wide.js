@@ -231,7 +231,10 @@
     }
     window.Wide={limits,nextQuantity,live,client,account,userId,rpc,logout,photo,checkout,openLogin,root,profileURL};
     if(page==='admin'){
-      await load('admin/shop.js');
+      await Promise.all([load('admin/attributes.js'),load('admin/shop.js')]);
+      if(new URLSearchParams(location.search).has('import') && ['ADMIN','SUPER_ADMIN'].includes(account?.role)){
+        await load('admin/import.js');
+      }
       return load('admin/admin.js');
     }
     if(live && !window.WIDE_ACCEPTING){
