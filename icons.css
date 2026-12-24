@@ -69,8 +69,12 @@ svg.lucide{stroke-width:2.15!important;stroke-linecap:round;stroke-linejoin:roun
 .header-action svg{width:28px;height:28px}
 .hero-arrow svg{width:17px;height:17px}
 .category-icon{width:18px;height:18px;flex:none;color:#817a88;filter:none}
-.sidebar .category-link{font-family:Manrope,Arial,sans-serif;font-weight:600}
-.sidebar .category-link.active{font-weight:800}
+#category-nav .category-link > span{font-size:calc(1em + 1.5px);font-weight:600;line-height:1.2}
+#category-nav .category-link.active > span{font-weight:700}
+@media(min-width:861px) and (max-width:1180px){
+  #category-nav .category-link{gap:6px;padding-inline:4px}
+  #category-nav .category-link > span{font-size:13px;letter-spacing:-.02em}
+}
 .category-link:hover .category-icon,.category-link.active .category-icon{color:var(--purple)}
 .category-link .category-arrow{width:14px;height:14px;flex:none;margin-left:auto;opacity:0;color:#9872ba}
 .category-link:hover .category-arrow,.category-link.active .category-arrow{opacity:1}
