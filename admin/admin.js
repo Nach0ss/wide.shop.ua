@@ -116,6 +116,45 @@ async function content(){
   }
 }
 
+function setupHeader(side,toggle){
+  const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
+  const form=$('#lookup'), field=form.querySelector('input');
+  const account=$('.site-header .back');
+  $('.site-header .catalog-trigger').insertAdjacentHTML('afterbegin',icon('layout-grid'));
+  account.insertAdjacentHTML('afterbegin',icon('circle-user-round'));
+  account.insertAdjacentHTML('beforeend',icon('arrow-up-right'));
+  toggle.setAttribute('aria-controls',side.id);
+  if(window.lucide) toggle.innerHTML=icon('menu');
+  const setMenu=open=>{
+    side.classList.toggle('expanded',open);
+    toggle.setAttribute('aria-expanded',String(open));
+  };
+  toggle.onclick=()=>setMenu(!side.classList.contains('expanded'));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !modal.open && side.classList.contains('expanded')){
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+  form.hidden=false;
+  form.setAttribute('role','search');
+  form.insertAdjacentHTML('afterbegin',icon('search'));
+  field.type='search';
+  field.autocomplete='off';
+  field.onfocus=()=>setMenu(false);
+  field.oninput=()=>field.setCustomValidity('');
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const code=field.value.trim();
+    if(!code){
+      field.setCustomValidity('Введіть WIDE ID');
+      field.reportValidity();
+      return;
+    }
+    location.href=url('users')+'?id='+encodeURIComponent(code);
+  };
+  window.lucide?.createIcons();
+}
 async function start(){
   const side=$('#side'), toggle=$('#menu');
   if(!permitted || !Object.hasOwn(menu,section)){
@@ -125,6 +164,7 @@ async function start(){
     return;
   }
   document.body.classList.add('manager');
+  setupHeader(side,toggle);
   products=await api('inventory');
   side.hidden=false;
   side.innerHTML=`<a class="shop-brand" href="index.html"><img src="assets/wide-horizontal-holiday-white.png" alt="WIDE"></a><a class="identity" href="profile/index.html"><i data-lucide="user"></i><span>${Wide.account.code}<small>${Wide.account.role}</small></span></a><input id="nav-search" type="search" placeholder="Пошук розділу" aria-label="Пошук розділу">`+
@@ -135,12 +175,6 @@ async function start(){
   link.insertAdjacentHTML('afterend',`<div class="shop-links"><a href="${url('shop')}?new=1">＋ Додати товар</a>`+
     groups.map(([k,t])=>`<a href="${url('products')}${k?'?status='+k:''}" ${section==='products'&&(params.get('status')||'')===k?'aria-current="page"':''}>${t}<b>${products.filter(p=>!k||k===p.publication).length}</b></a>`).join('')+'</div>');
   $('#nav-search').oninput=e=>side.querySelectorAll('a:not(.identity,.shop-brand),h3').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()));
-  toggle.onclick=()=>toggle.setAttribute('aria-expanded',side.classList.toggle('expanded'));
-  $('#lookup').hidden=false;
-  $('#lookup').onsubmit=e=>{
-    e.preventDefault();
-    location.href=url('users')+'?id='+encodeURIComponent($('#lookup input').value.trim());
-  };
   const heading=editing?(params.has('edit')?'Редагування товару':'Додавання товару'):section==='shop'?'Панель управління магазином':menu[section][0];
   document.title=heading+' — Адміністрація WIDE';
   panel.innerHTML=`<h1>${heading}</h1><div role="alert" id="failure"></div>${await content()}`;
