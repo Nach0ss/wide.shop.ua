@@ -23,6 +23,14 @@
       client.storage.from('wide-products').getPublicUrl(id).data.publicUrl;
   }
   function profileURL(hash='') {return new URL('profile/index.html'+hash,root).href;}
+  async function googleEnabled(){
+    try{
+      const response=await fetch(config.url+'/auth/v1/settings',{
+        headers:{apikey:config.publishableKey},cache:'no-store',signal:AbortSignal.timeout(6000)
+      });
+      return response.ok && (await response.json()).external?.google===true;
+    }catch{return false;}
+  }
   async function logout(others=false){
     await window.profileStore.flush();
     const {error}=await client.auth.signOut({scope:others?'others':'local'});
@@ -43,11 +51,13 @@
       dialog.showModal();return;
     }
     let mode=config.phoneOTP?'login':'start', number='';
+    const googleAvailable=googleEnabled();
     function step() {
       const register=mode==='register', otp=mode==='otp', start=mode==='start';
       dialog.innerHTML=`<button type="button" class="close-button dialog-close" aria-label="Закрити">×</button>
       <img class="dialog-logo" src="${root}assets/wide-mark-purple.png" alt="WIDE">
       <h2>${start?'Мій WIDE':otp?'Код із SMS':register?'Створити акаунт':'Увійти у WIDE'}</h2>
+      ${otp?'':'<div class="google-option" hidden><button type="button" class="google-signin"><img width="20" height="20" alt="" referrerpolicy="no-referrer">Увійти через Google</button><span>або</span></div>'}
       <p>${start?'Для реєстрації вкажіть номер для доставки. Вхід у наявний акаунт доступний через пошту.':config.phoneOTP?'Підтвердіть номер телефону.':register?'Номер для доставки. Для входу використовуйте пошту та пароль.':'Введіть пошту та пароль свого акаунту.'}</p>
       <form>
       ${otp?'<label>Код із SMS<input required name="token" autocomplete="one-time-code" inputmode="numeric"></label>':
@@ -59,6 +69,28 @@
       dialog.querySelector('.close-button').onclick=()=>dialog.close();
       dialog.querySelector('.auth-switch').onclick=()=>{mode=start||register||otp?'login':'register';step();};
       const form=dialog.querySelector('form');
+      const google=dialog.querySelector('.google-signin');
+      if(google){
+        googleAvailable.then(enabled=>{
+          if(!enabled||!google.isConnected)return;
+          google.querySelector('img').src='https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg';
+          google.parentElement.hidden=false;
+        });
+        google.onclick=async()=>{
+          google.disabled=true;
+          const status=form.querySelector('[role=status]');
+          status.textContent='';
+          try{
+            const {error}=await client.auth.signInWithOAuth({
+              provider:'google',options:{redirectTo:profileURL()}
+            });
+            if(error)throw error;
+          }catch{
+            google.disabled=false;
+            status.textContent='Не вдалося відкрити вхід через Google. Спробуйте ще раз або увійдіть через пошту.';
+          }
+        };
+      }
       if(form.elements.phone && /^\+380\d{9}$/.test(number)) form.elements.phone.value=number;
       form.onsubmit=async e=>{
         e.preventDefault();
@@ -274,8 +306,16 @@
         if(addresses?.length) $('#order-city').value=addresses[0].city+', '+addresses[0].address;
       }
     }
+    const callbackError=page==='profile' && live && !account &&
+      new URLSearchParams(location.hash.slice(1)).get('error');
+    if(callbackError) history.replaceState(null,'',location.pathname);
     await load('cart.js');
     await load({home:'app.js',profile:'profile/profile.js',product:'product-page.js'}[page]);
+    if(callbackError){
+      openLogin();
+      dialog.querySelector('[role=status]').textContent=callbackError==='access_denied'?
+        'Вхід скасовано. Виберіть спосіб входу.':'Вхід не завершено. Спробуйте ще раз.';
+    }
   }
   start().catch(err=>{
     const notice=document.createElement('section');

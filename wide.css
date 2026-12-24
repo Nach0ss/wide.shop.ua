@@ -12,3 +12,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 #account-dialog>p{font-size:13px;line-height:1.5}
 .wide-demo{color:#592785;background:#f7f0ff;padding:9px 16px;text-align:center;font-size:13px}
 #account-dialog{max-height:92dvh;overflow:auto}
+#account-dialog .google-option{margin-top:18px}
+#account-dialog .google-signin{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:1px solid #747775;border-radius:10px;background:#fff;color:#1f1f1f;font:500 14px/20px Roboto,Arial,sans-serif;cursor:pointer}
+#account-dialog .google-signin:hover{background:#f8f9fa}
+#account-dialog .google-option span{display:flex;align-items:center;gap:12px;margin-top:16px;color:#746e7c;font-size:13px}
+#account-dialog .google-option span:before,#account-dialog .google-option span:after{content:"";height:1px;background:#ebe8ef;flex:1}
